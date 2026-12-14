@@ -19,7 +19,7 @@ set $sound_theme playstation
 
 # Font for window titles. Will also be used by the bar unless a different font
 # is used in the bar {} block below.
-font pango:monospace 8
+font pango:Hack Nerd Font Mono 10
 
 # This font is widely installed, provides lots of unicode glyphs, right-to-left
 # text rendering and scalability on retina/hidpi displays (thanks to pango).
@@ -68,9 +68,6 @@ exec_always --no-startup-id sh -c 'pkill -x picom; while pgrep -x picom >/dev/nu
 
 # Restaurar o último brilho (backlight + fator do xrandr), salvo pelo brilho.sh
 exec_always --no-startup-id ~/dotfiles/i3/scripts/brilho.sh restore
-
-# Etiqueta transparente de título do terminal (repositórios madcap .mc ou pwd em cinza)
-exec_always --no-startup-id ~/dotfiles/i3/scripts/madcap-title.py
 
 # Startup sound
 exec_always .config/i3/scripts/play-sfx.sh .config/i3/sounds/$sound_theme/startup.mp3 $mpg_volume_startup true
@@ -249,7 +246,7 @@ gaps inner 0
 # Gaps entre as janelas e as bordas da tela (externos)
 gaps outer 0
 
-# Remove as barras de título 
+# Remove as barras de título das demais janelas
 for_window [class="^.*"] border pixel 0
 
 # Seletor de arquivos (Ctrl+O): o GTK reabre no último tamanho, que pode ser
@@ -258,10 +255,10 @@ for_window [window_role="GtkFileChooserDialog"] resize set 80 ppt 80 ppt, move p
 
 # Terminal abre flutuante, pequeno e centralizado (Super+z coloca no tiling);
 # instâncias restauradas pelo layout.py usam instance="AlacrittyLayout"
-for_window [class="^Alacritty$" instance="^Alacritty$"] floating enable, border pixel 0, resize set 55 ppt 55 ppt, move position center
+for_window [class="^Alacritty$" instance="^Alacritty$"] floating enable, resize set 55 ppt 55 ppt, move position center
 
-# Fonte 0 para bordas invisíveis
-font pango:DejaVu Sans Mono 0
+# Barra de título nativa do i3 no Alacritty (título do projeto madcap / pwd)
+for_window [class="^Alacritty$"] border normal 0, title_format "<span foreground='#888888'> %title</span>"
 
 # resize window (you can also use the mouse for that)
 mode "resize" {
@@ -288,10 +285,12 @@ mode "resize" {
         bindsym $mod+r mode "default"
 }
 
-# Define a cor branca para a janela ativa (Foco)
-#                       borda   fundo   texto   indicador d_borda
-client.unfocused          #000000 #000000 #000000 #000000 #000000
-client.focused        #333333 #333333 #333333 #333333 #333333
+# Barra de título transparente (ARGB com picom no Alacritty; preto em janelas opacas)
+#                       borda     fundo     texto    indicador d_borda
+client.focused          #00000000 #00000000 #ffffff  #00000000 #00000000
+client.focused_inactive #00000000 #00000000 #888888  #00000000 #00000000
+client.unfocused        #00000000 #00000000 #888888  #00000000 #00000000
+client.urgent           #00000000 #00000000 #f38ba8  #00000000 #00000000
 
 bindsym $mod+r mode "resize"
 bindsym $mod+m bar mode toggle

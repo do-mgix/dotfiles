@@ -194,19 +194,38 @@ cd() {
 	fi
 }
 
-# Atualiza o título da janela (OSC 0), o que também notifica o madcap-title.py via i3 IPC
+# Cores dos projetos madcap (id -> cor hex) para o título nativo do i3
+declare -A _MC_PROJECT_COLORS=(
+	[madcap]="#c678dd"
+	[dotfiles]="#61afef"
+)
+_MC_DEFAULT_COLOR="#c678dd"
+_MC_NON_MC_COLOR="#888888"
+_last_i3_title_fmt=""
+
+# Atualiza o título da janela (OSC 0) e o title_format nativo do i3
 _set_terminal_title() {
-	local titulo
+	local titulo cor fmt
 	if _mc_find_repo "$PWD"; then
 		titulo=$'\ue0a0 '"$_MC_ID"
-	elif [[ $PWD == "$HOME" ]]; then
-		titulo="~"
-	elif [[ $PWD == "$HOME/"* ]]; then
-		titulo="~/${PWD#"$HOME"/}"
+		cor="${_MC_PROJECT_COLORS[$_MC_ID]:-$_MC_DEFAULT_COLOR}"
+		fmt="<span foreground='${cor}' weight='bold'> %title</span>"
 	else
-		titulo="$PWD"
+		if [[ $PWD == "$HOME" ]]; then
+			titulo="~"
+		elif [[ $PWD == "$HOME/"* ]]; then
+			titulo="~/${PWD#"$HOME"/}"
+		else
+			titulo="$PWD"
+		fi
+		fmt="<span foreground='${_MC_NON_MC_COLOR}'> %title</span>"
 	fi
 	printf '\e]0;%s\a' "$titulo"
+	if [[ -n ${WINDOWID:-} && $fmt != "$_last_i3_title_fmt" ]] && command -v i3-msg >/dev/null 2>&1; then
+		if [[ $(i3-msg "[id=${WINDOWID}] title_format \"${fmt}\"" 2>/dev/null) == *'"success":true'* ]]; then
+			_last_i3_title_fmt="$fmt"
+		fi
+	fi
 }
 
 # Starship prompt
