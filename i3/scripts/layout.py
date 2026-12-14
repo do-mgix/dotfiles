@@ -172,7 +172,8 @@ def descrever(no):
         if classe.lower() == "alacritty" and pid:
             shells = filhos(pid)
             dir_ = cwd(shells[0]) if shells else cwd(pid)
-        return {"cmd": ["alacritty", "--working-directory", dir_],
+        return {"cmd": ["alacritty", "-o", 'window.class.instance="AlacrittyLayout"',
+                        "--working-directory", dir_],
                 "cwd": dir_, "class": "Alacritty"}
 
     exec_ = comando_desktop(classe, instancia)

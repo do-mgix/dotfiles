@@ -158,8 +158,8 @@ bindsym $mod+s layout stacking
 bindsym $mod+w layout toggle tabbed split
 bindsym $mod+e layout toggle split
 
-# toggle tiling / floating
-#bindsym $mod+Shift+space floating toggle
+# toggle tiling / floating (no Alacritty, reancora o conteúdo no rodapé)
+bindsym $mod+z exec --no-startup-id ~/dotfiles/i3/scripts/floating-toggle.py
 
 # change focus between tiling / floating windows
 #bindsym $mod+space focus mode_toggle
@@ -249,6 +249,10 @@ for_window [class="^.*"] border pixel 0
 # Seletor de arquivos (Ctrl+O): o GTK reabre no último tamanho, que pode ser
 # maior que a tela (768 px); força 80% e centraliza
 for_window [window_role="GtkFileChooserDialog"] resize set 80 ppt 80 ppt, move position center
+
+# Terminal abre flutuante, pequeno e centralizado (Super+z coloca no tiling);
+# instâncias restauradas pelo layout.py usam instance="AlacrittyLayout"
+for_window [class="^Alacritty$" instance="^Alacritty$"] floating enable, border pixel 0, resize set 55 ppt 55 ppt, move position center
 
 # Fonte 0 para bordas invisíveis
 font pango:DejaVu Sans Mono 0

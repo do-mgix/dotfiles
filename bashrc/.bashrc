@@ -142,7 +142,7 @@ _prompt_dir() {
 starship_precmd_user_func="_prompt_dir"
 eval "$(starship init bash)"
 
-# Prompt ancorado no rodapé do terminal, ao abrir e no Ctrl+L
+# Prompt ancorado no rodapé do terminal, ao abrir, no Ctrl+L e no Super+z
 if [[ $- == *i* ]]; then
 	# limpa a tela e desenha as linhas de cima do prompt, se ele tiver mais de uma,
 	# logo acima da última linha; o readline redesenha só a última
@@ -154,6 +154,24 @@ if [[ $- == *i* ]]; then
 		printf '\e[H\e[2J\e[%sH' "$(( $(tput lines) - rows ))"
 		[[ -n $head ]] && printf '%s\n' "$head"
 	}
+	# reancora o conteúdo atual + prompt no rodapé sem limpar a tela (acionado via SIGURG no Super+z)
+	_anchor_bottom() {
+		[[ -r /dev/tty && -w /dev/tty ]] || return
+		local pos row col rows cols diff
+		IFS= read -rs -t 0.2 -d R -p $'\e[6n' pos </dev/tty 2>/dev/tty || return
+		pos="${pos##*$'\e['}"
+		row="${pos%%;*}"
+		col="${pos#*;}"
+		read -r rows cols < <(stty size </dev/tty 2>/dev/null)
+		if [[ $row =~ ^[0-9]+$ && $col =~ ^[0-9]+$ && $rows =~ ^[0-9]+$ ]]; then
+			diff=$(( rows - row ))
+			if (( diff > 0 )); then
+				printf '\e[%dT\e[%d;%dH' "$diff" "$rows" "$col" >/dev/tty
+			fi
+		fi
+	}
 	printf '\e[%sH' "$(tput lines)"
 	bind -x '"\C-l": _prompt_to_bottom'
+	trap _anchor_bottom URG
+	trap ':' WINCH
 fi
