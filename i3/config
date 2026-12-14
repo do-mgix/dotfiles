@@ -69,6 +69,9 @@ exec_always --no-startup-id sh -c 'pkill -x picom; while pgrep -x picom >/dev/nu
 # Restaurar o último brilho (backlight + fator do xrandr), salvo pelo brilho.sh
 exec_always --no-startup-id ~/dotfiles/i3/scripts/brilho.sh restore
 
+# Etiqueta transparente de título do terminal (repositórios madcap .mc ou pwd em cinza)
+exec_always --no-startup-id ~/dotfiles/i3/scripts/madcap-title.py
+
 # Startup sound
 exec_always .config/i3/scripts/play-sfx.sh .config/i3/sounds/$sound_theme/startup.mp3 $mpg_volume_startup true
 

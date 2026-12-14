@@ -129,7 +129,7 @@ export NVM_DIR="$HOME/.nvm"
 export PATH="/home/mine/.local/bin:$PATH"
 # <<< Codex installer <<<
 
-# Histórico global e último diretório compartilhado entre terminais
+# Histórico global e projeto madcap (.mc) ativo compartilhado entre terminais
 _LAST_DIR_FILE="${XDG_STATE_HOME:-$HOME/.local/state}/last_dir"
 
 _save_last_dir() {
@@ -139,11 +139,46 @@ _save_last_dir() {
 		&& mv -f "${_LAST_DIR_FILE}.tmp.$$" "$_LAST_DIR_FILE" 2>/dev/null
 }
 
-# Ao abrir um terminal novo na home, vai automaticamente para o último cd salvo
+# Procura um diretório .mc (madcap) subindo a partir do caminho informado.
+# Define _MC_ID e _MC_PWD quando encontra; caso contrário limpa ambos.
+_mc_find_repo() {
+	local dir="${1:-$PWD}" id="" pwd_val=""
+	_MC_ID=""
+	_MC_PWD=""
+	while :; do
+		if [[ -r "$dir/.mc/id" ]]; then
+			IFS= read -r id < "$dir/.mc/id"
+			if [[ -n $id ]]; then
+				_MC_ID="$id"
+				if [[ -r "$dir/.mc/pwd" ]]; then
+					IFS= read -r pwd_val < "$dir/.mc/pwd"
+				fi
+				if [[ -n $pwd_val && -d $pwd_val ]]; then
+					_MC_PWD="$pwd_val"
+				else
+					_MC_PWD="$dir"
+				fi
+				return 0
+			fi
+		fi
+		[[ $dir == "/" || $dir != */* ]] && break
+		dir="${dir%/*}"
+		[[ -z $dir ]] && dir="/"
+	done
+	return 1
+}
+
+_save_mc_if_repo() {
+	if _mc_find_repo "${1:-$PWD}"; then
+		_save_last_dir "$_MC_PWD"
+	fi
+}
+
+# Ao abrir um terminal novo na home, vai automaticamente para o projeto madcap fixado
 if [[ -z ${NO_LAST_DIR:-} && -z ${_LAST_DIR_RESTORED:-} && $PWD == "$HOME" && -r $_LAST_DIR_FILE ]]; then
 	IFS= read -r _saved_dir < "$_LAST_DIR_FILE"
-	if [[ -n $_saved_dir && -d $_saved_dir && $_saved_dir != "$HOME" ]]; then
-		builtin cd -- "$_saved_dir" 2>/dev/null || true
+	if [[ -n $_saved_dir && -d $_saved_dir && $_saved_dir != "$HOME" ]] && _mc_find_repo "$_saved_dir"; then
+		builtin cd -- "$_MC_PWD" 2>/dev/null || true
 	fi
 	unset _saved_dir
 fi
@@ -155,8 +190,23 @@ cd() {
 	builtin cd "$@" || return
 	if [[ $BASH_SUBSHELL -eq 0 ]]; then
 		_last_pwd="$PWD"
-		_save_last_dir "$PWD"
+		_save_mc_if_repo "$PWD"
 	fi
+}
+
+# Atualiza o título da janela (OSC 0), o que também notifica o madcap-title.py via i3 IPC
+_set_terminal_title() {
+	local titulo
+	if _mc_find_repo "$PWD"; then
+		titulo=$'\ue0a0 '"$_MC_ID"
+	elif [[ $PWD == "$HOME" ]]; then
+		titulo="~"
+	elif [[ $PWD == "$HOME/"* ]]; then
+		titulo="~/${PWD#"$HOME"/}"
+	else
+		titulo="$PWD"
+	fi
+	printf '\e]0;%s\a' "$titulo"
 }
 
 # Starship prompt
@@ -183,7 +233,7 @@ _bash_precmd() {
 	# captura mudanças de diretório fora de cd (ex.: pushd/popd)
 	if [[ $PWD != "$_last_pwd" ]]; then
 		_last_pwd="$PWD"
-		_save_last_dir "$PWD"
+		_save_mc_if_repo "$PWD"
 	fi
 
 	if [[ -n ${_going_home:-} ]]; then
@@ -191,6 +241,7 @@ _bash_precmd() {
 	fi
 
 	_prompt_dir
+	_set_terminal_title
 }
 
 _prompt_newline() {
