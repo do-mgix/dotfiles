@@ -97,6 +97,9 @@ tiling_drag modifier titlebar
 # start a terminal
 bindsym $mod+Return exec alacritty
 
+# volta o último diretório do terminal (e o Alacritty focado) para a home
+bindsym $mod+c exec --no-startup-id ~/dotfiles/i3/scripts/terminal-home.py
+
 # kill focused window
 bindsym $mod+q kill, exec .config/i3/scripts/play-sfx.sh .config/i3/sounds/$sound_theme/o.mp3 $mpg_volume_close true
 

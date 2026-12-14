@@ -58,11 +58,11 @@ fi
 
 if [ "$color_prompt" = yes ]; then
     PS1='${debian_chroot:+($debian_chroot)}\[\033[01;32m\]\u@\h\[\033[00m\]:\[\033[01;34m\]\w\[\033[00m\]\$ '
-    PROMPT_COMMAND='echo -ne "\n"'
+    PROMPT_COMMAND='_prompt_newline'
 
 else
     PS1='${debian_chroot:+($debian_chroot)}\u@\h:\w\$ '
-    PROMPT_COMMAND='echo -ne "\n"'
+    PROMPT_COMMAND='_prompt_newline'
 
 fi
 unset color_prompt force_color_prompt
@@ -129,6 +129,36 @@ export NVM_DIR="$HOME/.nvm"
 export PATH="/home/mine/.local/bin:$PATH"
 # <<< Codex installer <<<
 
+# Histórico global e último diretório compartilhado entre terminais
+_LAST_DIR_FILE="${XDG_STATE_HOME:-$HOME/.local/state}/last_dir"
+
+_save_last_dir() {
+	local dir="${1:-$PWD}"
+	mkdir -p "${_LAST_DIR_FILE%/*}"
+	printf '%s\n' "$dir" > "${_LAST_DIR_FILE}.tmp.$$" 2>/dev/null \
+		&& mv -f "${_LAST_DIR_FILE}.tmp.$$" "$_LAST_DIR_FILE" 2>/dev/null
+}
+
+# Ao abrir um terminal novo na home, vai automaticamente para o último cd salvo
+if [[ -z ${NO_LAST_DIR:-} && -z ${_LAST_DIR_RESTORED:-} && $PWD == "$HOME" && -r $_LAST_DIR_FILE ]]; then
+	IFS= read -r _saved_dir < "$_LAST_DIR_FILE"
+	if [[ -n $_saved_dir && -d $_saved_dir && $_saved_dir != "$HOME" ]]; then
+		builtin cd -- "$_saved_dir" 2>/dev/null || true
+	fi
+	unset _saved_dir
+fi
+unset NO_LAST_DIR
+_LAST_DIR_RESTORED=1
+_last_pwd="$PWD"
+
+cd() {
+	builtin cd "$@" || return
+	if [[ $BASH_SUBSHELL -eq 0 ]]; then
+		_last_pwd="$PWD"
+		_save_last_dir "$PWD"
+	fi
+}
+
 # Starship prompt
 # caminho do prompt sem o /home/mine: relativo ao home, vazio no próprio home;
 # fora do home continua absoluto. O starship lê isso do env_var.PROMPT_DIR
@@ -139,7 +169,51 @@ _prompt_dir() {
 		export PROMPT_DIR="${PWD#"$HOME"/}"
 	fi
 }
-starship_precmd_user_func="_prompt_dir"
+
+_bash_precmd() {
+	# sincroniza o histórico global a cada comando (pula a primeira exibição ao abrir)
+	if [[ -n ${_hist_ready:-} ]]; then
+		history -a
+		history -c
+		history -r
+	else
+		_hist_ready=1
+	fi
+
+	# captura mudanças de diretório fora de cd (ex.: pushd/popd)
+	if [[ $PWD != "$_last_pwd" ]]; then
+		_last_pwd="$PWD"
+		_save_last_dir "$PWD"
+	fi
+
+	if [[ -n ${_going_home:-} ]]; then
+		STARSHIP_CMD_STATUS=0
+	fi
+
+	_prompt_dir
+}
+
+_prompt_newline() {
+	if [[ -n ${_going_home:-} ]]; then
+		unset _going_home
+		if [[ -r /dev/tty && -w /dev/tty ]]; then
+			local pos row rows cols
+			IFS= read -rs -t 0.1 -d R -p $'\e[6n' pos </dev/tty 2>/dev/tty
+			pos="${pos##*$'\e['}"
+			row="${pos%%;*}"
+			read -r rows cols < <(stty size </dev/tty 2>/dev/null)
+			if [[ $row =~ ^[0-9]+$ && $rows =~ ^[0-9]+$ && $row -ge $rows ]]; then
+				printf '\e[1A\r\e[2K\e[1T\e[%d;1H' "$rows"
+				return
+			fi
+		fi
+		printf '\e[1A\r\e[2K'
+		return
+	fi
+	echo -ne "\n"
+}
+
+starship_precmd_user_func="_bash_precmd"
 eval "$(starship init bash)"
 
 # Prompt ancorado no rodapé do terminal, ao abrir, no Ctrl+L e no Super+z
@@ -170,8 +244,15 @@ if [[ $- == *i* ]]; then
 			fi
 		fi
 	}
+	# volta para a home (acionado via SIGUSR1 no Super+c)
+	_go_home() {
+		_going_home=1
+		builtin cd -- "$HOME" || return
+		_last_pwd="$PWD"
+	}
 	printf '\e[%sH' "$(tput lines)"
 	bind -x '"\C-l": _prompt_to_bottom'
 	trap _anchor_bottom URG
+	trap _go_home USR1
 	trap ':' WINCH
 fi

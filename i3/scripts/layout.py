@@ -364,7 +364,8 @@ def carregar(id_):
         antes = len(placeholders(ws()))
         dir_ = app["cwd"] if os.path.isdir(app["cwd"]) else str(HOME)
         try:
-            subprocess.Popen(app["cmd"], cwd=dir_, start_new_session=True,
+            env = {**os.environ, "NO_LAST_DIR": "1"} if app["class"] == "Alacritty" else None
+            subprocess.Popen(app["cmd"], cwd=dir_, env=env, start_new_session=True,
                              stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                              stderr=subprocess.DEVNULL)
         except OSError:
