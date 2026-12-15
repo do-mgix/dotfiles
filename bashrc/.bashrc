@@ -272,14 +272,17 @@ _bash_precmd() {
 }
 
 _prompt_newline() {
+	if [[ -n ${_ble_app_onwinch_Suppress:-} ]]; then
+		return
+	fi
 	if [[ -n ${_going_home:-} ]]; then
 		unset _going_home
 		if [[ -r /dev/tty && -w /dev/tty ]]; then
 			local pos row rows cols
-			IFS= read -rs -t 0.1 -d R -p $'\e[6n' pos </dev/tty 2>/dev/tty
+			IFS= builtin read -rs -t 0.1 -d R -p $'\e[6n' pos </dev/tty 2>/dev/tty
 			pos="${pos##*$'\e['}"
 			row="${pos%%;*}"
-			read -r rows cols < <(stty size </dev/tty 2>/dev/null)
+			builtin read -r rows cols < <(stty size </dev/tty 2>/dev/null)
 			if [[ $row =~ ^[0-9]+$ && $rows =~ ^[0-9]+$ && $row -ge $rows ]]; then
 				printf '\e[1A\r\e[2K\e[1T\e[%d;1H' "$rows"
 				return
@@ -308,13 +311,14 @@ if [[ $- == *i* ]]; then
 	}
 	# reancora o conteúdo atual + prompt no rodapé sem limpar a tela (acionado via SIGURG no Super+z)
 	_anchor_bottom() {
+		[[ -n ${_ble_app_onwinch_Suppress:-} ]] && return
 		[[ -r /dev/tty && -w /dev/tty ]] || return
 		local pos row col rows cols diff
-		IFS= read -rs -t 0.2 -d R -p $'\e[6n' pos </dev/tty 2>/dev/tty || return
+		IFS= builtin read -rs -t 0.2 -d R -p $'\e[6n' pos </dev/tty 2>/dev/tty || return
 		pos="${pos##*$'\e['}"
 		row="${pos%%;*}"
 		col="${pos#*;}"
-		read -r rows cols < <(stty size </dev/tty 2>/dev/null)
+		builtin read -r rows cols < <(stty size </dev/tty 2>/dev/null)
 		if [[ $row =~ ^[0-9]+$ && $col =~ ^[0-9]+$ && $rows =~ ^[0-9]+$ ]]; then
 			diff=$(( rows - row ))
 			if (( diff > 0 )); then
