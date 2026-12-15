@@ -59,7 +59,7 @@ install_apt_packages() {
     # GTK / Python (welcome.py)
     python3-gi gir1.2-gtk-3.0
     # Vim (+clipboard) e utilitários CLI
-    vim-gtk3 git curl fzf fontconfig
+    vim-gtk3 git curl fzf fontconfig gawk make
     # Fontes e temas de ícones
     fonts-noto-core fonts-dejavu-core
     breeze-icon-theme papirus-icon-theme adwaita-icon-theme
@@ -126,13 +126,28 @@ install_starship() {
   curl -fsSL https://starship.rs/install.sh | sh -s -- -y -b "$HOME/.local/bin"
 }
 
+install_blesh() {
+  if [ -r "$HOME/.local/share/blesh/ble.sh" ]; then
+    echo "ble.sh já instalado."
+    return
+  fi
+
+  local tmp_dir
+  tmp_dir="$(mktemp -d)"
+  echo "Instalando ble.sh em $HOME/.local/share/blesh..."
+  git clone --recursive --depth 1 --shallow-submodules \
+    https://github.com/akinomyoga/ble.sh.git "$tmp_dir/ble.sh"
+  make -C "$tmp_dir/ble.sh" install PREFIX="$HOME/.local"
+  rm -rf "$tmp_dir"
+}
+
 install_links() {
   # Home
   link "$DOT/bashrc/.bashrc" "$HOME/.bashrc"
   link "$DOT/vimrc/.vimrc"   "$HOME/.vimrc"
 
   # ~/.config
-  for dir in alacritty dunst gtk-3.0 gtk-4.0 i3 i3blocks i3status picom rofi; do
+  for dir in alacritty blesh dunst gtk-3.0 gtk-4.0 i3 i3blocks i3status picom rofi; do
     link "$DOT/$dir" "$HOME/.config/$dir"
   done
   link "$DOT/starship/starship.toml" "$HOME/.config/starship.toml"
@@ -197,6 +212,9 @@ if [ "$links_only" -eq 0 ]; then
 
   step "Starship prompt"
   install_starship
+
+  step "ble.sh (histórico fantasma)"
+  install_blesh
 fi
 
 step "Symlinks e entradas do i3 layout"

@@ -8,6 +8,9 @@ case $- in
       *) return;;
 esac
 
+# ble.sh (histórico fantasma com Tab) — carregado no topo com --attach=none e anexado no final
+[[ -r "$HOME/.local/share/blesh/ble.sh" ]] && source -- "$HOME/.local/share/blesh/ble.sh" --attach=none
+
 # don't put duplicate lines or lines starting with space in the history.
 # See bash(1) for more options
 HISTCONTROL=ignoreboth
@@ -240,13 +243,15 @@ _prompt_dir() {
 }
 
 _bash_precmd() {
-	# sincroniza o histórico global a cada comando (pula a primeira exibição ao abrir)
-	if [[ -n ${_hist_ready:-} ]]; then
-		history -a
-		history -c
-		history -r
-	else
-		_hist_ready=1
+	# sincroniza o histórico global a cada comando (quando ble.sh está ativo, history_share=1 cuida disso)
+	if [[ -z ${BLE_VERSION:-} ]]; then
+		if [[ -n ${_hist_ready:-} ]]; then
+			history -a
+			history -c
+			history -r
+		else
+			_hist_ready=1
+		fi
 	fi
 
 	# captura mudanças de diretório fora de cd (ex.: pushd/popd)
@@ -321,8 +326,10 @@ if [[ $- == *i* ]]; then
 		_last_pwd="$PWD"
 	}
 	printf '\e[%sH' "$(tput lines)"
-	bind -x '"\C-l": _prompt_to_bottom'
+	[[ -z ${BLE_VERSION:-} ]] && bind -x '"\C-l": _prompt_to_bottom'
 	trap _anchor_bottom URG
 	trap _go_home USR1
 	trap ':' WINCH
 fi
+
+[[ ! ${BLE_VERSION-} ]] || ble-attach
