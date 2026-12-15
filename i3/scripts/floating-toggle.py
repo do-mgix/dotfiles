@@ -21,6 +21,7 @@ from pathlib import Path
 SIGURG_BIT = 1 << (signal.SIGURG - 1)
 ESPERA_RESIZE = 0.35  # segundos esperando o PTY refletir o novo tamanho
 ATRASO_POS_RESIZE = 0.04  # respiro para o Alacritty/readline assentarem
+TAMANHO_FLUTUANTE = "55 ppt 55 ppt"
 
 
 def i3(*args):
@@ -147,7 +148,12 @@ def main():
         if props.get("class") == "Alacritty" and no.get("window"):
             candidatos = candidatos_alacritty(no["window"])
 
-    i3("floating", "toggle")
+    if no is None:
+        i3("floating toggle")
+    elif str(no.get("floating", "")).endswith("_on"):
+        i3("floating disable")
+    else:
+        i3(f"floating enable, resize set {TAMANHO_FLUTUANTE}, move position center")
 
     if not candidatos:
         return

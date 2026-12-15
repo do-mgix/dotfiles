@@ -253,12 +253,12 @@ for_window [class="^.*"] border pixel 0
 # maior que a tela (768 px); força 80% e centraliza
 for_window [window_role="GtkFileChooserDialog"] resize set 80 ppt 80 ppt, move position center
 
+# Barra de título nativa do i3 no Alacritty (título do projeto madcap / pwd)
+for_window [class="^Alacritty$"] border normal 0, title_format "<span foreground='#888888'> %title</span>"
+
 # Terminal abre flutuante, pequeno e centralizado (Super+z coloca no tiling);
 # instâncias restauradas pelo layout.py usam instance="AlacrittyLayout"
 for_window [class="^Alacritty$" instance="^Alacritty$"] floating enable, resize set 55 ppt 55 ppt, move position center
-
-# Barra de título nativa do i3 no Alacritty (título do projeto madcap / pwd)
-for_window [class="^Alacritty$"] border normal 0, title_format "<span foreground='#888888'> %title</span>"
 
 # resize window (you can also use the mouse for that)
 mode "resize" {
