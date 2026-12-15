@@ -59,7 +59,7 @@ install_apt_packages() {
     # GTK / Python (welcome.py)
     python3-gi gir1.2-gtk-3.0
     # Vim (+clipboard) e utilitários CLI
-    vim-gtk3 git curl fzf fontconfig gawk make
+    vim-gtk3 git curl fzf fontconfig gawk make byobu
     # Fontes e temas de ícones
     fonts-noto-core fonts-dejavu-core
     breeze-icon-theme papirus-icon-theme adwaita-icon-theme
@@ -143,8 +143,9 @@ install_blesh() {
 
 install_links() {
   # Home
-  link "$DOT/bashrc/.bashrc" "$HOME/.bashrc"
-  link "$DOT/vimrc/.vimrc"   "$HOME/.vimrc"
+  link "$DOT/bashrc/.bashrc"      "$HOME/.bashrc"
+  link "$DOT/bashrc/ssh-byobu.sh" "$HOME/.local/bin/ssh-byobu"
+  link "$DOT/vimrc/.vimrc"        "$HOME/.vimrc"
 
   # ~/.config
   for dir in alacritty blesh dunst gtk-3.0 gtk-4.0 i3 i3blocks i3status picom rofi; do

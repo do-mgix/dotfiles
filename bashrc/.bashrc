@@ -8,6 +8,9 @@ case $- in
       *) return;;
 esac
 
+# Em sessões acessadas via SSH, troca automaticamente o terminal para o byobu
+[[ -r "$HOME/.local/bin/ssh-byobu" ]] && source -- "$HOME/.local/bin/ssh-byobu"
+
 # ble.sh (histórico fantasma com Tab) — carregado no topo com --attach=none e anexado no final
 [[ -r "$HOME/.local/share/blesh/ble.sh" ]] && source -- "$HOME/.local/share/blesh/ble.sh" --attach=none
 
