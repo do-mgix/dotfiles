@@ -20,3 +20,10 @@ disabled = true
 [env_var.PROMPT_DIR]
 format = '[$env_value]($style) '
 style = 'bold cyan'
+
+# oculta usuário e host exibidos automaticamente em sessões SSH
+[username]
+disabled = true
+
+[hostname]
+disabled = true
