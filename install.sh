@@ -141,6 +141,30 @@ install_blesh() {
   rm -rf "$tmp_dir"
 }
 
+install_byobu_plugins() {
+  local plugins_dir="$HOME/.tmux/plugins"
+  mkdir -p "$plugins_dir"
+
+  local repos=(
+    tmux-plugins/tpm
+    nhdaly/tmux-better-mouse-mode
+    tmux-plugins/tmux-pain-control
+    tmux-plugins/tmux-yank
+  )
+
+  local repo name dest
+  for repo in "${repos[@]}"; do
+    name="${repo#*/}"
+    dest="$plugins_dir/$name"
+    if [ -d "$dest/.git" ]; then
+      echo "$name já instalado."
+    else
+      echo "Instalando $repo em $dest..."
+      git clone --depth 1 "https://github.com/$repo.git" "$dest"
+    fi
+  done
+}
+
 install_links() {
   # Home
   link "$DOT/bashrc/.bashrc"      "$HOME/.bashrc"
@@ -152,6 +176,7 @@ install_links() {
     link "$DOT/$dir" "$HOME/.config/$dir"
   done
   link "$DOT/starship/starship.toml" "$HOME/.config/starship.toml"
+  link "$DOT/byobu/.tmux.conf"       "$HOME/.config/byobu/.tmux.conf"
 
   # Overrides de .desktop (rofi)
   for desktop in "$DOT"/applications/*.desktop; do
@@ -216,6 +241,9 @@ if [ "$links_only" -eq 0 ]; then
 
   step "ble.sh (histórico fantasma)"
   install_blesh
+
+  step "Plugins do Byobu (TPM + navegação Vim)"
+  install_byobu_plugins
 fi
 
 step "Symlinks e entradas do i3 layout"
